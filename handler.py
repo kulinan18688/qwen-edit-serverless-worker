@@ -141,17 +141,26 @@ def resolve_base_snapshot() -> tuple[Path, str]:
 
         cache_dir = Path("/tmp/hf_cache")
         cache_dir.mkdir(parents=True, exist_ok=True)
-        downloaded = Path(
-            snapshot_download(
-                MODEL_ID,
-                revision=MODEL_REV,
-                cache_dir=str(cache_dir),
-                ignore_patterns=[".gitattributes", "README.md"],
-                max_workers=8,
-            )
-        ).resolve()
-        if _valid_qwen_snapshot(downloaded):
-            return downloaded, downloaded.name
+        print("[worker] Cached snapshot not mounted on this host; downloading pinned revision to /tmp/hf_cache ...", flush=True)
+        last_exc: Exception | None = None
+        for attempt in range(4):
+            try:
+                downloaded = Path(
+                    snapshot_download(
+                        MODEL_ID,
+                        revision=MODEL_REV,
+                        cache_dir=str(cache_dir),
+                        ignore_patterns=[".gitattributes", "README.md"],
+                        max_workers=8,
+                    )
+                ).resolve()
+                if _valid_qwen_snapshot(downloaded):
+                    return downloaded, downloaded.name
+            except Exception as exc:
+                last_exc = exc
+                time.sleep(10 * (attempt + 1))
+        if last_exc is not None:
+            raise last_exc
 
     raise FileNotFoundError(
         "Cached Qwen/Qwen-Image-Edit-2511 snapshot not found under /runpod-volume/huggingface-cache or HF_HOME."

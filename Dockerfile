@@ -8,11 +8,17 @@ ENV DEBIAN_FRONTEND=noninteractive \
 
 WORKDIR /app
 
-RUN /app/ai-toolkit/venv/bin/pip install --no-cache-dir "runpod>=1.7.7" && \
-    /app/ai-toolkit/venv/bin/python -c "import torch, diffusers, peft, transformers, runpod; from diffusers import QwenImageEditPlusPipeline; print('Worker runtime verified OK')"
+RUN set -eux; \
+    if [ -x /opt/venv/bin/python ]; then PY=/opt/venv/bin/python; \
+    elif [ -x /app/ai-toolkit/venv/bin/python ]; then PY=/app/ai-toolkit/venv/bin/python; \
+    else PY="$(command -v python3)"; fi; \
+    ln -sf "$PY" /usr/local/bin/worker-python; \
+    command -v openssl >/dev/null || (apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*); \
+    /usr/local/bin/worker-python -m pip install --no-cache-dir "runpod>=1.7.7"; \
+    /usr/local/bin/worker-python -c "import torch, diffusers, peft, transformers, runpod; from diffusers import QwenImageEditPlusPipeline; print('Worker runtime verified OK:', torch.__version__, diffusers.__version__)"
 
 COPY weights/ /app/weights/
 COPY handler.py /app/handler.py
 
 ENTRYPOINT []
-CMD ["/app/ai-toolkit/venv/bin/python", "-u", "/app/handler.py"]
+CMD ["/usr/local/bin/worker-python", "-u", "/app/handler.py"]
