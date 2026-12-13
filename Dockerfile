@@ -1,6 +1,9 @@
 # RunPod Serverless Worker Image for Qwen-Image-Edit-2511
 FROM ostris/aitoolkit:latest
 
+LABEL org.opencontainers.image.source="https://github.com/kulinan18688/qwen-edit-serverless-worker"
+LABEL org.opencontainers.image.description="Serverless inference worker for Qwen-Image-Edit-2511"
+
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \

@@ -10,6 +10,9 @@ permissions:
 jobs:
   build-and-push:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
       - name: Free runner disk space
         run: |
@@ -37,6 +40,11 @@ jobs:
         run: |
           IMAGE_V1="ghcr.io/${{ github.repository }}:v1"
           IMAGE_LATEST="ghcr.io/${{ github.repository }}:latest"
-          docker build --pull -t "${IMAGE_V1}" -t "${IMAGE_LATEST}" .
+          docker build --pull \
+            --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
+            --label "org.opencontainers.image.url=https://github.com/${{ github.repository }}" \
+            --label "org.opencontainers.image.revision=${{ github.sha }}" \
+            -t "${IMAGE_V1}" -t "${IMAGE_LATEST}" .
+          docker inspect "${IMAGE_V1}" --format '{{json .Config.Labels}}'
           docker push "${IMAGE_V1}"
           docker push "${IMAGE_LATEST}"
