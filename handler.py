@@ -1,4 +1,12 @@
-"""RunPod Serverless Worker Handler for Qwen-Image-Edit-2511 with AES-256 encrypted adapter."""
+"""RunPod Serverless Single-Seed Worker Handler for `smartBean` `9899` (`Qwen V4.1@step-831`).
+
+Designed for RunPod Serverless (`FROM ostris/aitoolkit:latest`) with:
+- `workers.min = 0` (`Active Workers = 0` -> $0.00/hr idle compute)
+- `Cached Models` enabled for `Qwen/Qwen-Image-Edit-2511` (`6f3ccc0b56e431dc6a0c2b2039706d7d26f22cb9`) -> $0.00/month Network Volume fee
+- Supports both plaintext `/app/weights/step-831.safetensors` and AES-256-CBC encrypted `/app/weights/step-831.safetensors.enc`
+  (decrypted in-memory to `/dev/shm/step-831.safetensors` via `QWEN_LORA_DECRYPT_KEY` and SHA-256 verified against
+  `1e9c29cba963c553151a133d78c009cbe7453308b3f9f409118b572e4b68ba65` with 840 active LoRA matrices).
+"""
 from __future__ import annotations
 
 import base64
@@ -15,8 +23,8 @@ from PIL import Image
 
 MODEL_ID = "Qwen/Qwen-Image-Edit-2511"
 MODEL_REV = "6f3ccc0b56e431dc6a0c2b2039706d7d26f22cb9"
-EXPECTED_LORA_SHA256 = "84118b7565e5c39f0d930ff757f8c7ae541fcd810763adf5becb1bdce5a686c1"
-ADAPTER_NAME = "v33p76_380_rc1_locked"
+EXPECTED_LORA_SHA256 = "1e9c29cba963c553151a133d78c009cbe7453308b3f9f409118b572e4b68ba65"
+ADAPTER_NAME = "v41r137_831_locked"
 MAX_CONTROL_BYTES = 10 * 1024 * 1024
 MAX_CAPTION_CHARS = 1200
 
@@ -38,10 +46,10 @@ def _decrypt_lora_to_ram(enc_path: Path, out_dir: Path | None = None) -> Path:
     if not os.environ.get("QWEN_LORA_DECRYPT_KEY", "").strip():
         raise RuntimeError("Encrypted LoRA found but QWEN_LORA_DECRYPT_KEY is not set in environment")
     shm = out_dir or (Path("/dev/shm") if Path("/dev/shm").is_dir() else Path("/tmp"))
-    target = shm / "step-380.safetensors"
+    target = shm / "step-831.safetensors"
     if target.is_file() and _sha256_file(target) == EXPECTED_LORA_SHA256:
         return target
-    tmp = shm / f"step-380.{os.getpid()}.safetensors.tmp"
+    tmp = shm / f"step-831.{os.getpid()}.safetensors.tmp"
     proc = subprocess.run(
         [
             "openssl", "enc", "-d", "-aes-256-cbc", "-pbkdf2", "-iter", "100000",
@@ -55,7 +63,7 @@ def _decrypt_lora_to_ram(enc_path: Path, out_dir: Path | None = None) -> Path:
     )
     if proc.returncode != 0 or not tmp.is_file():
         tmp.unlink(missing_ok=True)
-        raise RuntimeError("Failed decrypting step-380.safetensors.enc (check QWEN_LORA_DECRYPT_KEY)")
+        raise RuntimeError("Failed decrypting step-831.safetensors.enc (check QWEN_LORA_DECRYPT_KEY)")
     actual = _sha256_file(tmp)
     if actual != EXPECTED_LORA_SHA256:
         tmp.unlink(missing_ok=True)
@@ -68,9 +76,9 @@ def _decrypt_lora_to_ram(enc_path: Path, out_dir: Path | None = None) -> Path:
 def resolve_lora_path() -> Path:
     plain_candidates = [
         os.environ.get("QWEN_LORA_WEIGHT_PATH", "").strip(),
-        "/dev/shm/step-380.safetensors",
-        "/app/weights/step-380.safetensors",
-        str(Path(__file__).resolve().parent / "weights/step-380.safetensors"),
+        "/dev/shm/step-831.safetensors",
+        "/app/weights/step-831.safetensors",
+        str(Path(__file__).resolve().parent / "weights/step-831.safetensors"),
     ]
     for raw in plain_candidates:
         if not raw:
@@ -79,13 +87,13 @@ def resolve_lora_path() -> Path:
         if p.is_file():
             actual = _sha256_file(p)
             if actual != EXPECTED_LORA_SHA256:
-                raise RuntimeError(f"LoRA step-380 SHA-256 mismatch: expected {EXPECTED_LORA_SHA256}, got {actual}")
+                raise RuntimeError(f"LoRA step-831 SHA-256 mismatch: expected {EXPECTED_LORA_SHA256}, got {actual}")
             return p
 
     enc_candidates = [
         os.environ.get("QWEN_LORA_ENCRYPTED_PATH", "").strip(),
-        "/app/weights/step-380.safetensors.enc",
-        str(Path(__file__).resolve().parent / "weights/step-380.safetensors.enc"),
+        "/app/weights/step-831.safetensors.enc",
+        str(Path(__file__).resolve().parent / "weights/step-831.safetensors.enc"),
     ]
     for raw in enc_candidates:
         if not raw:
@@ -94,7 +102,7 @@ def resolve_lora_path() -> Path:
         if ep.is_file():
             return _decrypt_lora_to_ram(ep)
 
-    raise FileNotFoundError("Missing verified step-380.safetensors (or .enc) LoRA weight file")
+    raise FileNotFoundError("Missing verified step-831.safetensors (or .enc) LoRA weight file")
 
 
 def _valid_qwen_snapshot(directory: Path) -> bool:

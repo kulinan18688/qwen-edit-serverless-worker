@@ -29,8 +29,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p weights
-          gh release download v1 --repo "${{ github.repository }}" --pattern "step-380.safetensors.enc" --dir weights
-          echo "5bbc34e6d6c98700dc2cacb88c2d86eea3cf61e8cd92b18c5eb0ab8d5bc3dc37  weights/step-380.safetensors.enc" | sha256sum -c -
+          gh release download v2 --repo "${{ github.repository }}" --pattern "step-831.safetensors.enc" --dir weights
+          echo "0fe42065b6941b4d04124799bda390e2c55ca60ff35f92878e8f65408768cc26  weights/step-831.safetensors.enc" | sha256sum -c -
 
       - name: Log in to GHCR
         run: |
@@ -38,13 +38,13 @@ jobs:
 
       - name: Build and push container image
         run: |
-          IMAGE_V1="ghcr.io/${{ github.repository }}:v1"
+          IMAGE_V2="ghcr.io/${{ github.repository }}:v2"
           IMAGE_LATEST="ghcr.io/${{ github.repository }}:latest"
           docker build --pull \
             --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
             --label "org.opencontainers.image.url=https://github.com/${{ github.repository }}" \
             --label "org.opencontainers.image.revision=${{ github.sha }}" \
-            -t "${IMAGE_V1}" -t "${IMAGE_LATEST}" .
-          docker inspect "${IMAGE_V1}" --format '{{json .Config.Labels}}'
-          docker push "${IMAGE_V1}"
+            -t "${IMAGE_V2}" -t "${IMAGE_LATEST}" .
+          docker inspect "${IMAGE_V2}" --format '{{json .Config.Labels}}'
+          docker push "${IMAGE_V2}"
           docker push "${IMAGE_LATEST}"

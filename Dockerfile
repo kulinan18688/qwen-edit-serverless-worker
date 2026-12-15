@@ -1,8 +1,9 @@
-# RunPod Serverless Worker Image for Qwen-Image-Edit-2511
-FROM ostris/aitoolkit:latest
+# RunPod Serverless Worker Image for smartBean 9899 (Qwen V4.1@step-831)
+# Built atop `ostris/aitoolkit:latest` (CUDA 13.0 / PyTorch 2.13 / diffusers 0.39).
+# Base 20B weights (`Qwen/Qwen-Image-Edit-2511`) are mounted at runtime via RunPod Serverless
+# Cached Models ($0.00 idle storage fee), and the baked-in LoRA weight file is AES-256-CBC encrypted.
 
-LABEL org.opencontainers.image.source="https://github.com/kulinan18688/qwen-edit-serverless-worker"
-LABEL org.opencontainers.image.description="Serverless inference worker for Qwen-Image-Edit-2511"
+FROM ostris/aitoolkit:latest
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
